@@ -1488,6 +1488,8 @@ button, [role="button"] { min-height: 44px; }
 .connection-status.error .connection-dot, .connection-status.offline .connection-dot { background: var(--danger-color); }
 .theme-toggle { min-height: 40px; gap: 7px; padding: 7px 11px; font-size: 13px; box-shadow: none; }
 .theme-toggle:hover { transform: none; border-color: var(--accent-color); }
+.theme-label { color: #000000; }
+body.dark-theme .theme-label { color: #ffffff; }
 
 .main-container { grid-template-columns: minmax(480px, .92fr) minmax(520px, 1.08fr); gap: 1px; background: var(--border-color); height: calc(100vh - 64px); }
 .left-section, .right-section { background: var(--bg-secondary); padding: 16px; }
