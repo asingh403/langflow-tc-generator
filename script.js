@@ -79,6 +79,24 @@ const userStories = [
   },
 ];
 
+const domainPromptSuggestions = {
+  Banking: [
+    { label: "Transaction scenarios", prompt: "Generate positive and negative test cases for banking transactions" },
+    { label: "Account security", prompt: "Generate authentication, authorization, and account security test cases for banking" },
+    { label: "Banking edge cases", prompt: "Generate edge case and validation test cases for banking workflows" },
+  ],
+  Finance: [
+    { label: "Portfolio scenarios", prompt: "Generate positive and negative test cases for investment portfolio management" },
+    { label: "Financial calculations", prompt: "Generate calculation, rounding, currency, and validation test cases for finance workflows" },
+    { label: "Finance edge cases", prompt: "Generate edge case and compliance test cases for finance workflows" },
+  ],
+  Insurance: [
+    { label: "Claim scenarios", prompt: "Generate positive and negative test cases for insurance claim submission and tracking" },
+    { label: "Policy lifecycle", prompt: "Generate test cases for insurance policy purchase, renewal, and expiration" },
+    { label: "Insurance edge cases", prompt: "Generate document, premium, coverage, and validation edge cases for insurance workflows" },
+  ],
+};
+
 /* ===================================
    Test Cases Storage
    =================================== */
@@ -101,6 +119,13 @@ let statusMessage = null;
 let chatMessagesEl = null;
 let chatInputEl = null;
 let chatSendBtn = null;
+let storyCardsEl = null;
+let testCaseSearchEl = null;
+let priorityFilterEl = null;
+let connectionStatusEl = null;
+let promptSuggestionsEl = null;
+let lastSubmittedMessage = "";
+let activeDomain = "Banking";
 
 // Initialize DOM elements after DOM is ready
 function initializeDOMElements() {
@@ -118,6 +143,11 @@ function initializeDOMElements() {
   chatMessagesEl = document.getElementById("chatMessages");
   chatInputEl = document.getElementById("chatInput");
   chatSendBtn = document.getElementById("chatSendBtn");
+  storyCardsEl = document.getElementById("storyCards");
+  testCaseSearchEl = document.getElementById("testCaseSearch");
+  priorityFilterEl = document.getElementById("priorityFilter");
+  connectionStatusEl = document.getElementById("connectionStatus");
+  promptSuggestionsEl = document.getElementById("promptSuggestions");
 
   console.log("✅ DOM Elements initialized:", {
     themeToggleBtn: !!themeToggleBtn,
@@ -209,12 +239,15 @@ function loadTheme() {
 }
 
 function setTheme(theme) {
+  const themeIcon = themeToggleBtn?.querySelector(".theme-icon");
   if (theme === "dark") {
     htmlElement.classList.add("dark-theme");
-    if (themeToggleBtn) themeToggleBtn.textContent = "☀️";
+    if (themeIcon) themeIcon.textContent = "☀️";
+    if (themeToggleBtn) themeToggleBtn.setAttribute("aria-label", "Switch to light theme");
   } else {
     htmlElement.classList.remove("dark-theme");
-    if (themeToggleBtn) themeToggleBtn.textContent = "🌙";
+    if (themeIcon) themeIcon.textContent = "🌙";
+    if (themeToggleBtn) themeToggleBtn.setAttribute("aria-label", "Switch to dark theme");
   }
   localStorage.setItem("theme", theme);
 }
@@ -308,7 +341,6 @@ function initializeDomainCards() {
     domainCounts[story.domain] = (domainCounts[story.domain] || 0) + 1;
   });
 
-  // Create domain icons
   const domainIcons = {
     Banking: "🏦",
     Finance: "💰",
@@ -318,27 +350,70 @@ function initializeDomainCards() {
     HR: "👥",
   };
 
-  // Render domain cards
   domainCardsGrid.innerHTML = Object.entries(domainCounts)
-    .map(
-      ([domain, count], index) => `
-    <button class="domain-card" data-domain="${domain}" title="Filter by ${domain}">
-      <div class="domain-card-icon">${domainIcons[domain] || "📋"}</div>
-      <div class="domain-card-text">
-        <div style="font-size: 14px; font-weight: bold;">${domain}</div>
-        <div style="font-size: 11px; opacity: 0.9;">${count} stories</div>
-      </div>
-    </button>
-  `,
-    )
+    .map(([domain, count]) => `
+      <button class="domain-card ${domain === activeDomain ? "active" : ""}" data-domain="${domain}"
+        role="tab" aria-selected="${domain === activeDomain}">
+        <span class="domain-card-icon" aria-hidden="true">${domainIcons[domain] || "📋"}</span>
+        <span>${domain}</span><span class="domain-count">${count}</span>
+      </button>`)
     .join("");
 
   // Add click listeners to domain cards
   document.querySelectorAll(".domain-card").forEach((card) => {
     card.addEventListener("click", () => {
-      const domain = card.dataset.domain;
-      showStatus(`📌 Filtered by ${domain} domain`, "info");
-      // You can add filtering logic here if needed
+      activeDomain = card.dataset.domain;
+      document.querySelectorAll(".domain-card").forEach((tab) => {
+        const selected = tab.dataset.domain === activeDomain;
+        tab.classList.toggle("active", selected);
+        tab.setAttribute("aria-selected", String(selected));
+      });
+      renderStoryCards();
+      renderPromptSuggestions();
+    });
+  });
+  renderStoryCards();
+  renderPromptSuggestions();
+}
+
+function renderPromptSuggestions() {
+  if (!promptSuggestionsEl) return;
+  const suggestions = domainPromptSuggestions[activeDomain] || [];
+  promptSuggestionsEl.innerHTML = "";
+
+  suggestions.forEach(({ label, prompt }) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "prompt-chip";
+    chip.textContent = label;
+    chip.dataset.prompt = prompt;
+    chip.addEventListener("click", () => {
+      if (!chatInputEl) return;
+      chatInputEl.value = prompt;
+      chatInputEl.focus();
+    });
+    promptSuggestionsEl.appendChild(chip);
+  });
+}
+
+function renderStoryCards() {
+  if (!storyCardsEl) return;
+  storyCardsEl.innerHTML = userStories
+    .filter((story) => story.domain === activeDomain)
+    .map((story) => `
+      <button class="story-card" data-title="${escapeHtml(story.title)}" data-description="${escapeHtml(story.description)}">
+        <strong>${escapeHtml(story.title)}</strong>
+        <span>${escapeHtml(story.description)}</span>
+        <em>Use story <span aria-hidden="true">→</span></em>
+      </button>`)
+    .join("");
+  storyCardsEl.querySelectorAll(".story-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      if (!chatInputEl) return;
+      chatInputEl.value = `Generate comprehensive positive, negative, and edge-case test cases for: ${card.dataset.title}. ${card.dataset.description}`;
+      chatInputEl.focus();
+      card.classList.add("selected");
+      setTimeout(() => card.classList.remove("selected"), 700);
     });
   });
 }
@@ -382,6 +457,18 @@ function attachEventListeners() {
       }
     });
   }
+
+  if (testCaseSearchEl) testCaseSearchEl.addEventListener("input", renderTestCases);
+  if (priorityFilterEl) priorityFilterEl.addEventListener("change", renderTestCases);
+  window.addEventListener("online", () => setConnectionState("ready", "Ready"));
+  window.addEventListener("offline", () => setConnectionState("offline", "Offline"));
+}
+
+function setConnectionState(state, label) {
+  if (!connectionStatusEl) return;
+  connectionStatusEl.className = `connection-status ${state}`;
+  const labelEl = document.getElementById("connectionLabel");
+  if (labelEl) labelEl.textContent = label;
 }
 
 /* ===================================
@@ -393,7 +480,10 @@ async function sendChatMessage() {
   if (!message) return;
 
   chatInputEl.value = "";
+  lastSubmittedMessage = message;
   if (chatSendBtn) chatSendBtn.disabled = true;
+  if (chatMessagesEl) chatMessagesEl.setAttribute("aria-busy", "true");
+  setConnectionState("working", "Generating");
 
   appendChatMessage("user", message);
 
@@ -461,47 +551,71 @@ async function sendChatMessage() {
       botText = findText(data);
     }
 
-    botText = botText || "No response received from Langflow.";
+    botText = normalizeStraightQuotes(botText || "No response received from Langflow.");
     console.log(
       "📝 Extracted bot text (first 300 chars):",
       botText.substring(0, 300),
     );
 
     const loadingEl = document.getElementById(loadingId);
-    if (loadingEl) loadingEl.remove();
+    if (loadingEl) (loadingEl.closest(".chat-message-wrapper") || loadingEl).remove();
 
     appendChatMessage("bot", botText);
 
     // Parse response DIRECTLY — no DOM scraping, no shadow DOM issues
     detectAndParseTestCases(botText);
+    setConnectionState("ready", "Connected");
   } catch (error) {
     const loadingEl = document.getElementById(loadingId);
-    if (loadingEl) loadingEl.remove();
+    if (loadingEl) (loadingEl.closest(".chat-message-wrapper") || loadingEl).remove();
     appendChatMessage(
       "bot",
       `❌ Error connecting to Langflow at http://localhost:7860\n\n${error.message}`,
       "error",
     );
+    appendRetryAction();
+    setConnectionState(navigator.onLine ? "error" : "offline", navigator.onLine ? "Connection error" : "Offline");
     console.error("Chat API error:", error);
   } finally {
     if (chatSendBtn) chatSendBtn.disabled = false;
+    if (chatMessagesEl) chatMessagesEl.setAttribute("aria-busy", "false");
     if (chatInputEl) chatInputEl.focus();
   }
 }
 
+function appendRetryAction() {
+  if (!chatMessagesEl || !lastSubmittedMessage) return;
+  const button = document.createElement("button");
+  button.className = "retry-button";
+  button.textContent = "↻ Retry last request";
+  button.addEventListener("click", () => {
+    chatInputEl.value = lastSubmittedMessage;
+    button.remove();
+    sendChatMessage();
+  });
+  chatMessagesEl.appendChild(button);
+}
+
 function appendChatMessage(role, text, extraClass = "", id = "") {
   if (!chatMessagesEl) return;
+  const messageText = role === "bot" ? normalizeStraightQuotes(text) : text;
   // Remove welcome message if present
   const welcome = chatMessagesEl.querySelector(".chat-welcome-msg");
   if (welcome) welcome.remove();
 
   const wrapper = document.createElement("div");
-  wrapper.className = "chat-message-wrapper";
+  wrapper.className = `chat-message-wrapper ${role}`;
+
+  const avatar = document.createElement("span");
+  avatar.className = "chat-avatar";
+  avatar.setAttribute("aria-hidden", "true");
+  avatar.textContent = role === "user" ? "You" : "AI";
+  wrapper.appendChild(avatar);
 
   const div = document.createElement("div");
   div.className = ("chat-message " + role + " " + extraClass).trim();
   if (id) div.id = id;
-  div.textContent = text;
+  div.textContent = messageText;
   wrapper.appendChild(div);
 
   // Copy button only on completed bot messages
@@ -525,11 +639,11 @@ function appendChatMessage(role, text, extraClass = "", id = "") {
       };
       if (navigator.clipboard) {
         navigator.clipboard
-          .writeText(text)
+          .writeText(messageText)
           .then(doCopy)
           .catch(() => {
             const ta = document.createElement("textarea");
-            ta.value = text;
+            ta.value = messageText;
             ta.style.position = "fixed";
             ta.style.opacity = "0";
             document.body.appendChild(ta);
@@ -540,7 +654,7 @@ function appendChatMessage(role, text, extraClass = "", id = "") {
           });
       } else {
         const ta = document.createElement("textarea");
-        ta.value = text;
+        ta.value = messageText;
         ta.style.position = "fixed";
         ta.style.opacity = "0";
         document.body.appendChild(ta);
@@ -572,6 +686,7 @@ function detectAndParseTestCases(directText = null) {
     const msgs = document.getElementById("chatMessages");
     allText = msgs ? msgs.innerText || msgs.textContent || "" : "";
   }
+  allText = normalizeStraightQuotes(allText);
 
   // Look for table format: |cell|cell|cell|
   const tableRegex = /\|[^\n]+\|/gm;
@@ -913,16 +1028,29 @@ function renderTestCases() {
     console.warn("⚠️ Test cases grid not found");
     return;
   }
+  updateTestCaseSummary();
   if (testCases.length === 0) {
     testCasesGrid.innerHTML =
-      '<p class="empty-state">No test cases detected yet. Chat with Langflow to generate test cases.</p>';
+      '<div class="empty-state"><span class="empty-icon" aria-hidden="true">☷</span><strong>No test cases yet</strong><span>Generate test cases in the chat to review them here.</span></div>';
+    return;
+  }
+
+  const query = (testCaseSearchEl?.value || "").trim().toLowerCase();
+  const priority = priorityFilterEl?.value || "All";
+  const visibleCases = testCases
+    .map((testCase, originalIndex) => ({ testCase, originalIndex }))
+    .filter(({ testCase }) => priority === "All" || testCase.priority === priority)
+    .filter(({ testCase }) => !query || Object.values(testCase).some((value) => String(value || "").toLowerCase().includes(query)));
+
+  if (visibleCases.length === 0) {
+    testCasesGrid.innerHTML = '<div class="empty-state compact"><strong>No matching test cases</strong><span>Change the search or priority filter.</span></div>';
     return;
   }
 
   testCasesGrid.innerHTML = `
     <div class="tc-accordion">
-      ${testCases
-        .map((testCase, index) => {
+      ${visibleCases
+        .map(({ testCase, originalIndex: index }) => {
           // Format Pre-Requisite: split by semicolons into a list
           const prereqItems = testCase.prerequisite
             ? testCase.prerequisite
@@ -969,6 +1097,18 @@ function renderTestCases() {
         })
         .join("")}
     </div>`;
+}
+
+function updateTestCaseSummary() {
+  const counts = { High: 0, Medium: 0, Low: 0 };
+  testCases.forEach((testCase) => {
+    if (counts[testCase.priority] !== undefined) counts[testCase.priority]++;
+  });
+  const values = { totalCount: testCases.length, highCount: counts.High, mediumCount: counts.Medium, lowCount: counts.Low };
+  Object.entries(values).forEach(([id, value]) => {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value;
+  });
 }
 
 function toggleTestCase(index) {
@@ -1159,6 +1299,7 @@ function loadTestCasesFromStorage() {
    =================================== */
 function escapeHtml(text) {
   if (text == null) return "";
+  const normalizedText = normalizeStraightQuotes(text);
   const map = {
     "&": "&amp;",
     "<": "&lt;",
@@ -1166,7 +1307,11 @@ function escapeHtml(text) {
     '"': "&quot;",
     "'": "&#039;",
   };
-  return String(text).replace(/[&<>"']/g, (m) => map[m]);
+  return normalizedText.replace(/[&<>"']/g, (m) => map[m]);
+}
+
+function normalizeStraightQuotes(text) {
+  return String(text ?? "").replace(/[“”]/g, '"');
 }
 
 // Alias for backward compatibility
