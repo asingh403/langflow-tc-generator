@@ -1,0 +1,11 @@
+# Node / test scripts (generated during development, not part of the app)
+test-runner.js
+functional-test.js
+quality-report.js
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+*.swp

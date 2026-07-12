@@ -1,0 +1,754 @@
+/* ===================================
+   Sample User Stories Data
+   =================================== */
+const userStories = [
+  // Banking Domain
+  {
+    domain: "Banking",
+    title: "Payment Processing",
+    description:
+      "Verify if user with valid active card can make payments successfully based on available account balance.",
+  },
+  {
+    domain: "Banking",
+    title: "Account Transfer",
+    description:
+      "Enable user to transfer funds between their own accounts with proper authorization and OTP verification.",
+  },
+  {
+    domain: "Banking",
+    title: "Balance Inquiry",
+    description:
+      "Display accurate real-time account balance and transaction history for authenticated users.",
+  },
+  {
+    domain: "Banking",
+    title: "Loan Application",
+    description:
+      "Allow users to apply for loans with credit score validation and document verification.",
+  },
+  // Finance Domain
+  {
+    domain: "Finance",
+    title: "Investment Portfolio",
+    description:
+      "Track and manage investment portfolio with real-time market updates and performance metrics.",
+  },
+  {
+    domain: "Finance",
+    title: "Bill Payment",
+    description:
+      "Enable users to pay bills through multiple payment methods with confirmation and receipt generation.",
+  },
+  {
+    domain: "Finance",
+    title: "Tax Calculation",
+    description:
+      "Calculate taxes automatically based on income, deductions, and applicable tax rules.",
+  },
+  {
+    domain: "Finance",
+    title: "Expense Tracking",
+    description:
+      "Track and categorize expenses with monthly reports and spending analysis.",
+  },
+  // Insurance Domain
+  {
+    domain: "Insurance",
+    title: "Policy Purchase",
+    description:
+      "Allow users to purchase insurance policies with premium calculation and immediate coverage activation.",
+  },
+  {
+    domain: "Insurance",
+    title: "Claim Submission",
+    description:
+      "Submit insurance claims with document upload and real-time claim status tracking.",
+  },
+  {
+    domain: "Insurance",
+    title: "Policy Renewal",
+    description:
+      "Renew insurance policies with updated premium quotes and coverage options.",
+  },
+  {
+    domain: "Insurance",
+    title: "Document Management",
+    description:
+      "Store and manage insurance documents with secure access and download options.",
+  },
+];
+
+/* ===================================
+   Test Cases Storage
+   =================================== */
+let testCases = [];
+
+/* ===================================
+   DOM Elements
+   =================================== */
+const htmlElement = document.documentElement;
+const themeToggleBtn = document.getElementById("themeToggle");
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+const carouselSlides = document.getElementById("carouselSlides");
+const carouselIndicators = document.getElementById("carouselIndicators");
+const testCasesGrid = document.getElementById("testCasesGrid");
+const exportBtn = document.getElementById("exportBtn");
+const captureStatus = document.getElementById("captureStatus");
+const statusMessage = document.getElementById("statusMessage");
+
+/* ===================================
+   Carousel Variables
+   =================================== */
+let currentSlide = 0;
+
+/* ===================================
+   Initialize App
+   =================================== */
+function initializeApp() {
+  loadTheme();
+  initializeCarousel();
+  initializeDomainCards();
+  attachEventListeners();
+  loadTestCasesFromStorage();
+  setupChatObserver();
+  updateExportButton();
+}
+
+/* ===================================
+   Theme Management
+   =================================== */
+function loadTheme() {
+  const savedTheme = localStorage.getItem("theme") || "light";
+  setTheme(savedTheme);
+}
+
+function setTheme(theme) {
+  if (theme === "dark") {
+    htmlElement.classList.add("dark-theme");
+    if (themeToggleBtn) themeToggleBtn.textContent = "☀️";
+  } else {
+    htmlElement.classList.remove("dark-theme");
+    if (themeToggleBtn) themeToggleBtn.textContent = "🌙";
+  }
+  localStorage.setItem("theme", theme);
+}
+
+function toggleTheme() {
+  const currentTheme = htmlElement.classList.contains("dark-theme")
+    ? "dark"
+    : "light";
+  const newTheme = currentTheme === "dark" ? "light" : "dark";
+  setTheme(newTheme);
+}
+
+/* ===================================
+   Carousel Functions
+   =================================== */
+function initializeCarousel() {
+  if (!carouselSlides || !carouselIndicators) {
+    console.log("⚠️ Carousel elements not found (carousel is hidden)");
+    return;
+  }
+  renderCarouselSlides();
+  renderCarouselIndicators();
+  updateCarouselPosition();
+}
+
+function renderCarouselSlides() {
+  if (!carouselSlides) return;
+  carouselSlides.innerHTML = userStories
+    .map(
+      (story, index) => `
+    <div class="carousel-slide" data-index="${index}" title="Click to populate">
+      <div class="slide-domain">${story.domain}</div>
+      <div class="slide-title">${story.title}</div>
+      <div class="slide-description">${story.description}</div>
+    </div>
+  `,
+    )
+    .join("");
+}
+
+function renderCarouselIndicators() {
+  if (!carouselIndicators) return;
+  carouselIndicators.innerHTML = userStories
+    .map(
+      (_, index) => `
+    <div class="indicator ${index === 0 ? "active" : ""}" data-index="${index}"></div>
+  `,
+    )
+    .join("");
+
+  // Add click listeners to indicators
+  document.querySelectorAll(".indicator").forEach((indicator) => {
+    indicator.addEventListener("click", () => {
+      currentSlide = parseInt(indicator.dataset.index);
+      updateCarouselPosition();
+    });
+  });
+}
+
+function updateCarouselPosition() {
+  if (!carouselSlides) return;
+  const offset = -currentSlide * 100;
+  carouselSlides.style.transform = `translateX(${offset}%)`;
+
+  // Update indicators
+  document.querySelectorAll(".indicator").forEach((indicator, index) => {
+    indicator.classList.toggle("active", index === currentSlide);
+  });
+}
+
+function nextSlide() {
+  currentSlide = (currentSlide + 1) % userStories.length;
+  updateCarouselPosition();
+}
+
+function prevSlide() {
+  currentSlide = (currentSlide - 1 + userStories.length) % userStories.length;
+  updateCarouselPosition();
+}
+
+/* ===================================
+   Domain Cards Section
+   =================================== */
+function initializeDomainCards() {
+  const domainCardsGrid = document.getElementById("domainCardsGrid");
+  if (!domainCardsGrid) return;
+
+  // Get unique domains with count
+  const domainCounts = {};
+  userStories.forEach((story) => {
+    domainCounts[story.domain] = (domainCounts[story.domain] || 0) + 1;
+  });
+
+  // Create domain icons
+  const domainIcons = {
+    Banking: "🏦",
+    Finance: "💰",
+    Insurance: "🛡️",
+    "E-commerce": "🛒",
+    Healthcare: "🏥",
+    HR: "👥",
+  };
+
+  // Render domain cards
+  domainCardsGrid.innerHTML = Object.entries(domainCounts)
+    .map(
+      ([domain, count], index) => `
+    <button class="domain-card" data-domain="${domain}" title="Filter by ${domain}">
+      <div class="domain-card-icon">${domainIcons[domain] || "📋"}</div>
+      <div class="domain-card-text">
+        <div style="font-size: 14px; font-weight: bold;">${domain}</div>
+        <div style="font-size: 11px; opacity: 0.9;">${count} stories</div>
+      </div>
+    </button>
+  `,
+    )
+    .join("");
+
+  // Add click listeners to domain cards
+  document.querySelectorAll(".domain-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      const domain = card.dataset.domain;
+      showStatus(`📌 Filtered by ${domain} domain`, "info");
+      // You can add filtering logic here if needed
+    });
+  });
+}
+
+/* ===================================
+   Event Listeners
+   =================================== */
+function attachEventListeners() {
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener("click", toggleTheme);
+    console.log("✅ Theme toggle listener attached");
+  } else {
+    console.warn("⚠️ Theme toggle button not found");
+  }
+
+  if (prevBtn) {
+    prevBtn.addEventListener("click", prevSlide);
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener("click", nextSlide);
+  }
+
+  if (exportBtn) {
+    exportBtn.addEventListener("click", exportToExcel);
+    console.log("✅ Export button listener attached");
+  } else {
+    console.warn("⚠️ Export button not found");
+  }
+}
+
+/* ===================================
+   Chat Observer - Auto-Detect Test Cases
+   =================================== */
+function setupChatObserver() {
+  // Initial detection for preloaded content
+  setTimeout(() => detectAndParseTestCases(), 500);
+
+  // Periodic detection in case content is added slowly
+  setInterval(() => detectAndParseTestCases(), 1000);
+
+  // Wait for Langflow chat to be loaded
+  const checkChat = setInterval(() => {
+    const chatElement = document.querySelector("langflow-chat");
+    if (chatElement && chatElement.shadowRoot) {
+      clearInterval(checkChat);
+      console.log("✨ Langflow chat component detected, observing shadow DOM");
+      observeChatMessages();
+    }
+  }, 500);
+
+  // Fallback: observe for any content changes in chat container
+  const chatContainer = document.getElementById("chatContainer");
+  if (chatContainer) {
+    const observer = new MutationObserver(() => {
+      detectAndParseTestCases();
+    });
+
+    observer.observe(chatContainer, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+
+    console.log("👁️ Observing chat container for changes");
+  }
+}
+
+function observeChatMessages() {
+  // Try to observe chat shadow DOM for messages
+  const chatElement = document.querySelector("langflow-chat");
+  if (!chatElement || !chatElement.shadowRoot) return;
+
+  const observer = new MutationObserver(() => {
+    console.log("📨 Chat content changed, re-detecting...");
+    detectAndParseTestCases();
+  });
+
+  observer.observe(chatElement.shadowRoot, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  });
+}
+
+function detectAndParseTestCases() {
+  const chatContainer = document.getElementById("chatContainer");
+  const allText = chatContainer.innerText || chatContainer.textContent || "";
+
+  // Look for table format: |cell|cell|cell|
+  const tableRegex = /\|[^\n]+\|/gm;
+  const matches = allText.match(tableRegex);
+
+  if (matches && matches.length > 0) {
+    console.log(
+      `📊 Found ${matches.length} potential table rows in chat`,
+      matches,
+    );
+
+    // Check if it looks like a test case table (should have multiple rows and pipe separators)
+    const potentialTables = [];
+    let currentTable = [];
+
+    for (const line of allText.split("\n")) {
+      if (line.includes("|")) {
+        currentTable.push(line);
+      } else if (currentTable.length > 0) {
+        potentialTables.push(currentTable);
+        currentTable = [];
+      }
+    }
+    if (currentTable.length > 0) {
+      potentialTables.push(currentTable);
+    }
+
+    console.log(`📋 Found ${potentialTables.length} potential tables to parse`);
+
+    // Parse each table
+    for (
+      let tableIndex = 0;
+      tableIndex < potentialTables.length;
+      tableIndex++
+    ) {
+      const table = potentialTables[tableIndex];
+      const parsed = parseMarkdownTable(table);
+      if (parsed && parsed.length > 0) {
+        console.log(
+          `✅ Successfully parsed table ${tableIndex + 1} with ${parsed.length} test cases`,
+        );
+        testCases = parsed;
+        saveTestCasesToStorage();
+        renderTestCases();
+        updateExportButton();
+        console.log(
+          `🎯 Export button state updated. testCases.length:`,
+          testCases.length,
+        );
+        showStatus(
+          `✅ Auto-detected ${parsed.length} test case(s) from chat`,
+          "success",
+        );
+        return;
+      }
+    }
+
+    console.warn(
+      "⚠️ No valid test case tables found in the detected table format",
+    );
+  }
+}
+
+function parseMarkdownTable(tableLines) {
+  if (tableLines.length < 2) return [];
+
+  try {
+    // Get header row (first line)
+    const headerLine = tableLines[0];
+    const headers = headerLine
+      .split("|")
+      .map((h) => h.trim())
+      .filter((h) => h.length > 0);
+
+    // Expected headers
+    const expectedHeaders = [
+      "id",
+      "test case name",
+      "priority",
+      "descriptions",
+      "pre-requisite",
+      "test steps",
+      "expected output",
+    ];
+
+    // Check if headers match test case format
+    const headerMatch = headers.some((h) =>
+      expectedHeaders.some((e) => h.toLowerCase().includes(e)),
+    );
+
+    if (!headerMatch) return [];
+
+    const parsed = [];
+    const seenIds = new Set(); // Track duplicate IDs
+
+    // Parse data rows (skip header and separator rows)
+    for (let i = 1; i < tableLines.length; i++) {
+      const line = tableLines[i];
+
+      // Skip separator rows (all dashes and pipes)
+      if (line.match(/^[\s|:-]*$/)) continue;
+
+      const cells = line
+        .split("|")
+        .map((c) => c.trim())
+        .filter((c) => c.length > 0);
+
+      if (cells.length >= 4) {
+        // Minimum required fields: id, name, priority, description
+        const id = (cells[0] || "").trim();
+        const name = (cells[1] || "").trim();
+        const priority = (cells[2] || "Medium").trim();
+        const description = (cells[3] || "").trim();
+
+        // Validate required fields not empty
+        if (!id || !name || !description) {
+          console.warn("Skipping row with empty required fields:", cells);
+          continue;
+        }
+
+        // Skip duplicate IDs
+        if (seenIds.has(id)) {
+          console.warn("Skipping duplicate test case ID:", id);
+          continue;
+        }
+        seenIds.add(id);
+
+        // Validate priority value
+        const validPriorities = [
+          "High",
+          "Medium",
+          "Low",
+          "high",
+          "medium",
+          "low",
+        ];
+        const normalizedPriority = validPriorities.includes(priority)
+          ? priority.charAt(0).toUpperCase() + priority.slice(1).toLowerCase()
+          : "Medium";
+
+        parsed.push({
+          id: id,
+          name: name,
+          priority: normalizedPriority,
+          description: description,
+          prerequisite: (cells[4] || "").trim(),
+          testSteps: (cells[5] || "").trim(),
+          expectedOutput: (cells[6] || "").trim(),
+        });
+      }
+    }
+
+    return parsed;
+  } catch (error) {
+    console.error("Error parsing table:", error);
+    return [];
+  }
+}
+
+function parseTestSteps(testStepsString) {
+  // Remove prefix (e.g., "unexpected:", "expected:") if it exists
+  let steps = testStepsString.replace(/^[^:]*:\s*/, "");
+
+  // Split by semicolon
+  const stepArray = steps
+    .split(";")
+    .map((step) => step.trim())
+    .filter((step) => step.length > 0); // Remove empty strings
+
+  return stepArray;
+}
+
+function renderTestCases() {
+  if (!testCasesGrid) {
+    console.warn("⚠️ Test cases grid not found");
+    return;
+  }
+  if (testCases.length === 0) {
+    testCasesGrid.innerHTML =
+      '<p class="empty-state">No test cases detected yet. Chat with Langflow to generate test cases.</p>';
+    return;
+  }
+
+  testCasesGrid.innerHTML = testCases
+    .map((testCase, index) => {
+      const steps = parseTestSteps(testCase.testSteps);
+      const stepsHTML =
+        steps.length > 0
+          ? `<ol class="test-steps-list">${steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol>`
+          : `<p>${escapeHtml(testCase.testSteps)}</p>`;
+
+      return `
+        <div class="test-case-table-card" data-index="${index}">
+          <div class="test-case-table-header">
+            <div class="test-case-id-badge">${escapeHtml(testCase.id)}</div>
+            <div class="test-case-name-display">
+              <div class="test-case-name-display-title">Test Case</div>
+              <div class="test-case-name-display-value">${escapeHtml(testCase.name)}</div>
+            </div>
+            <div class="priority-badge priority-${testCase.priority.toLowerCase()}">
+              ${escapeHtml(testCase.priority)}
+            </div>
+            <button class="remove-btn" onclick="removeTestCase(${index})" title="Remove test case">
+              ✕ Remove
+            </button>
+          </div>
+          <table class="test-case-grid-table">
+            <tbody>
+              <tr>
+                <th width="20%">Description</th>
+                <td>${escapeHtml(testCase.description)}</td>
+              </tr>
+              ${
+                testCase.prerequisite
+                  ? `<tr>
+                <th width="20%">Pre-Requisite</th>
+                <td>${escapeHtml(testCase.prerequisite)}</td>
+              </tr>`
+                  : ""
+              }
+              <tr>
+                <th width="20%">Test Steps</th>
+                <td>${stepsHTML}</td>
+              </tr>
+              ${
+                testCase.expectedOutput
+                  ? `<tr>
+                <th width="20%">Expected Output</th>
+                <td>${escapeHtml(testCase.expectedOutput)}</td>
+              </tr>`
+                  : ""
+              }
+            </tbody>
+          </table>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function removeTestCase(index) {
+  if (confirm("Are you sure you want to remove this test case?")) {
+    testCases.splice(index, 1);
+    saveTestCasesToStorage();
+    renderTestCases();
+    updateExportButton();
+    showNotification("Test case removed");
+  }
+}
+
+function updateExportButton() {
+  if (!exportBtn) {
+    console.warn("⚠️ Export button not found");
+    return;
+  }
+  const isDisabled = testCases.length === 0;
+  exportBtn.disabled = isDisabled;
+  console.log(
+    `🔘 Export button disabled state: ${isDisabled}, testCases.length: ${testCases.length}`,
+  );
+}
+
+/* ===================================
+   Excel Export Functionality
+   =================================== */
+function exportToExcel() {
+  if (testCases.length === 0) {
+    alert("No test cases to export");
+    return;
+  }
+
+  try {
+    // Prepare data for Excel
+    const excelData = testCases.map((tc) => {
+      const steps = parseTestSteps(tc.testSteps);
+      const stepsText =
+        steps.length > 0
+          ? steps.map((step, i) => `${i + 1}. ${step}`).join("\n")
+          : tc.testSteps;
+
+      return {
+        Id: tc.id,
+        "Test Case Name": tc.name,
+        Priority: tc.priority,
+        Description: tc.description,
+        "Pre-Requisite": tc.prerequisite || "",
+        "Test Steps": stepsText,
+        "Expected Output": tc.expectedOutput || "",
+      };
+    });
+
+    // Create workbook
+    const workbook = XLSX.utils.book_new();
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
+
+    // Set column widths
+    const columnWidths = [
+      { wch: 12 }, // Id
+      { wch: 25 }, // Test Case Name
+      { wch: 10 }, // Priority
+      { wch: 30 }, // Description
+      { wch: 20 }, // Pre-Requisite
+      { wch: 35 }, // Test Steps
+      { wch: 25 }, // Expected Output
+    ];
+    worksheet["!cols"] = columnWidths;
+
+    // Add worksheet to workbook
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Test Cases");
+
+    // Generate filename with timestamp
+    const timestamp = new Date().toISOString().split("T")[0];
+    const filename = `testcases_${timestamp}.xlsx`;
+
+    // Download file
+    XLSX.writeFile(workbook, filename);
+
+    showNotification(`Excel file "${filename}" downloaded successfully!`);
+  } catch (error) {
+    console.error("Error exporting to Excel:", error);
+    alert("Error exporting to Excel: " + error.message);
+  }
+}
+
+/* ===================================
+   Local Storage Management
+   =================================== */
+function saveTestCasesToStorage() {
+  localStorage.setItem("testCases", JSON.stringify(testCases));
+}
+
+function loadTestCasesFromStorage() {
+  const stored = localStorage.getItem("testCases");
+  if (stored) {
+    try {
+      testCases = JSON.parse(stored);
+      renderTestCases();
+      updateExportButton();
+    } catch (error) {
+      console.error("Error loading test cases:", error);
+      testCases = [];
+    }
+  }
+}
+
+/* ===================================
+   Utility Functions
+   =================================== */
+function escapeHtml(text) {
+  const map = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;",
+  };
+  return text.replace(/[&<>"']/g, (m) => map[m]);
+}
+
+function showStatus(message, type = "info") {
+  if (!statusMessage) return;
+
+  statusMessage.textContent = message;
+  statusMessage.className = `status-message ${type}`;
+  captureStatus.style.display = "block";
+
+  // Auto-hide after 4 seconds
+  setTimeout(() => {
+    captureStatus.style.display = "none";
+  }, 4000);
+}
+
+/* ===================================
+   Add Animation Styles
+   =================================== */
+const style = document.createElement("style");
+style.textContent = `
+    @keyframes slideIn {
+        from {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes slideOut {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+    }
+`;
+document.head.appendChild(style);
+
+/* ===================================
+   Initialize on DOM Ready
+   =================================== */
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initializeApp);
+} else {
+  initializeApp();
+}

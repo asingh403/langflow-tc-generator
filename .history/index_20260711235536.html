@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Test Case Generator Chat - Langflow</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/langflow-ai/langflow-embedded-chat@v1.0.8/dist/build/static/js/bundle.min.js"></script>
+  </head>
+  <body>
+    <!-- Header -->
+    <header class="header">
+      <div class="header-container">
+        <div class="header-left">
+          <h1 class="logo">Test Case Generator</h1>
+          <p class="subtitle">Powered by Langflow AI</p>
+        </div>
+        <div class="header-right">
+          <button
+            class="theme-toggle"
+            id="themeToggle"
+            aria-label="Toggle dark mode"
+          >
+            <span class="theme-icon">🌙</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="main-container">
+      <!-- Left Section: Chat Only -->
+      <div class="left-section">
+        <!-- Chat Section -->
+        <section class="chat-section">
+          <div class="chat-container" id="chatContainer">
+            <div class="export-button-overlay">
+              <button
+                class="btn btn-success export-overlay-btn"
+                id="exportBtn"
+                disabled
+                title="Export test cases to Excel"
+              >
+                📥 Export to Excel
+              </button>
+            </div>
+            <langflow-chat
+              host_url="http://localhost:7860"
+              flow_id="050f82f5-da50-42a6-bc64-51b0b0dd8fa2"
+              api_key="sk-9Z9XycvZ7hVcTJutMkC2srp3dLExg6U18Pzq6aBkaqc"
+            ></langflow-chat>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Section: Captured Test Cases -->
+      <div class="right-section">
+        <section class="captured-section">
+          <div class="captured-header">
+            <div>
+              <h2>Captured Test Cases</h2>
+              <p class="captured-subtitle">Auto-detected from Langflow chat</p>
+            </div>
+          </div>
+
+          <!-- Test Cases Table/Grid View -->
+          <div class="test-cases-grid-section">
+            <div class="test-cases-grid" id="testCasesGrid">
+              <!-- Test cases will be rendered here -->
+              <p class="empty-state">
+                No test cases detected yet. Chat with Langflow to generate test
+                cases.
+              </p>
+            </div>
+          </div>
+
+          <!-- Status Area -->
+          <div class="capture-status" id="captureStatus" style="display: none">
+            <p class="status-message" id="statusMessage"></p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>&copy; 2024 Test Case Generator. Built with Langflow AI.</p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>
